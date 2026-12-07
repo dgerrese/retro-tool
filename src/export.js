@@ -7,7 +7,7 @@ export function toMarkdown(board, date) {
   const cards = liveCards(board);
   const cols = board.columns.map((col) => [
     `## ${col.name}`,
-    ...cards.filter((c) => c.column === col.id).map((c) => `- ${c.text.replace(/\r?\n/g, ' ')} (👍 ${voteCount(c)} 👎 ${voteCount(c, 'downs')})`),
+    ...cards.filter((c) => c.column === col.id).map((c) => `- ${c.text.replace(/\r?\n/g, '\n  ')} (👍 ${voteCount(c)} 👎 ${voteCount(c, 'downs')})`),
   ].join('\n'));
   return [`# Retro ${day(date)}`, ...cols].join('\n\n');
 }

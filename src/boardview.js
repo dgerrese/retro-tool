@@ -1,9 +1,27 @@
 import { addCard, editCard, deleteCard, toggleVote, moveCard, reveal, hide, shown, isRevealed, setOrganiser, setHelper, manages, isHelper, canOrganise, voteCount, actingOrganiser } from './board.js';
+import { markdown } from './markdown.js';
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;
+  return e;
+};
+
+// images load only after a click: loading one shows the viewer's IP address to the image host
+const shownImages = new Set();
+const mdNode = (node, rerender) => {
+  if (typeof node === 'string') return document.createTextNode(node);
+  if (node.tag === 'img') {
+    if (shownImages.has(node.src)) return Object.assign(el('img'), { src: node.src, alt: node.alt, referrerPolicy: 'no-referrer' });
+    const b = el('button', 'imgload', `Show image from ${new URL(node.src).host}`);
+    b.type = 'button';
+    b.addEventListener('click', () => { shownImages.add(node.src); rerender(); });
+    return b;
+  }
+  const e = el(node.tag);
+  if (node.href) Object.assign(e, { href: node.href, target: '_blank', rel: 'noopener noreferrer' });
+  e.append(...node.children.map((c) => mdNode(c, rerender)));
   return e;
 };
 
@@ -100,6 +118,17 @@ export function renderBoard(state, commit) {
     t.maxLength = 1000;
     t.rows = 2;
     t.setAttribute('aria-label', label);
+    // "Copy image" on a web page puts the image's address in the clipboard HTML; paste it as Markdown.
+    // ponytail: screenshots (image data, no address) are ignored; they need a P2P image channel, too big for 1000-char cards
+    t.addEventListener('paste', (e) => {
+      const html = e.clipboardData.getData('text/html');
+      const plain = e.clipboardData.getData('text/plain').trim();
+      const src = html && new DOMParser().parseFromString(html, 'text/html').querySelector('img')?.getAttribute('src');
+      if (!src?.startsWith('https://') || (plain && plain !== src)) return; // normal text paste
+      e.preventDefault();
+      t.setRangeText(`![](${src.replace(/\)/g, "%29").replace(/\s/g, "%20")})`, t.selectionStart, t.selectionEnd, 'end');
+      t.dispatchEvent(new Event('input'));
+    });
     return t;
   };
   const enterKey = (t, onEnter, onEsc) => t.addEventListener('keydown', (e) => {
@@ -125,7 +154,9 @@ export function renderBoard(state, commit) {
       return n;
     }
     const n = el('div', `note${mine ? ' mine' : ''}${up(card) ? '' : ' hidden'}`);
-    n.append(el('div', 'text', card.text));
+    const text = el('div', 'text');
+    text.append(...markdown(card.text).map((b) => mdNode(b, rerender)));
+    n.append(text);
     const meta = el('div', 'meta');
     meta.append(up(card) ? el('span', null, mine ? `${card.author} (you)` : card.author) : el('span', 'ntag', 'face-down for others'));
     // Edit/Delete sit in the footer with their space always reserved, so hovering never resizes the card

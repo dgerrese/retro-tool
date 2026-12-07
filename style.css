@@ -113,6 +113,14 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
   box-shadow: 1px 2px 0 rgba(0,0,0,.08), 2px 4px 8px rgba(0,0,0,.10); transform: rotate(-.7deg); }
 .note:nth-of-type(even) { transform: rotate(.6deg); }
 .note .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note .text blockquote { margin: 2px 0; padding-left: 8px; border-left: 3px solid currentColor; opacity: .8; }
+.note .text :is(p, ul, ol, h1, h2, h3, h4, h5, h6) { margin: 0; }
+.note .text :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; line-height: 1.2; }
+.note .text h1 { font-size: 1.35em; } .note .text h2 { font-size: 1.2em; } .note .text :is(h3, h4, h5, h6) { font-size: 1.05em; }
+.note .text :is(ul, ol) { padding-left: 1.3em; white-space: normal; }
+.note .text a { color: inherit; }
+.note .text img { display: block; max-width: 100%; margin: 4px 0; }
+.imgload { font: 600 11px shantell, sans-serif; color: var(--note-text); background: rgba(255,255,255,.8); border: 1.5px dashed currentColor; border-radius: 4px; padding: 2px 6px; cursor: pointer; }
 .note.hidden { background: repeating-linear-gradient(-45deg, var(--col-paper) 0 10px, color-mix(in srgb, var(--col-paper) 72%, #fff) 10px 20px);
   outline: 2px dashed rgba(0,0,0,.35); outline-offset: -5px; }
 .note.editing { transform: none; }
@@ -127,8 +135,8 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
 .tools { display: flex; gap: 4px; min-width: 0; max-width: 100%; opacity: 0; transition: opacity .12s; }
 .note:is(:hover, :focus-within) .tools { opacity: 1; }
 @media (hover: none) { .tools { opacity: 1; } }
-/* mouse users drag; the move select stays in the tab order but only shows once the card has keyboard focus */
-@media (hover: hover) { .note:not(:focus-within) .tools select { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* mouse users drag; the move select stays in the tab order and only shows while it has focus itself */
+@media (hover: hover) { .tools select:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (prefers-reduced-motion: reduce) { .tools { transition: none; } }
 .vote.own { cursor: default; background: transparent; }
 .tools :is(button, select) { white-space: nowrap; max-width: 100%; font: 600 11px shantell, sans-serif; color: var(--note-text); background: rgba(255,255,255,.8); border: 0; border-radius: 4px; padding: 0 6px; cursor: pointer; }
