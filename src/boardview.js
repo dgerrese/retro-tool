@@ -10,12 +10,14 @@ const el = (tag, cls, text) => {
 
 // images load only after a click: loading one shows the viewer's IP address to the image host
 const shownImages = new Set();
+const tip = (node, text) => { node.dataset.tip = text; return node; };
 const mdNode = (node, rerender) => {
   if (typeof node === 'string') return document.createTextNode(node);
   if (node.tag === 'img') {
     if (shownImages.has(node.src)) return Object.assign(el('img'), { src: node.src, alt: node.alt, referrerPolicy: 'no-referrer' });
     const b = el('button', 'imgload', `Show image from ${new URL(node.src).host}`);
     b.type = 'button';
+    b.dataset.tip = 'Load this image. Its host sees your IP address.';
     b.addEventListener('click', () => { shownImages.add(node.src); rerender(); });
     return b;
   }
@@ -80,6 +82,7 @@ export function renderBoard(state, commit) {
     if (isMe) {
       const d = button(done ? '✓ Done' : "I'm done", `btn sm${done ? ' primary' : ''}`, 'done', act(() => setDone(board, name, !done)));
       d.setAttribute('aria-pressed', done);
+      d.dataset.tip = done ? 'Still writing? Click to take back "done"' : 'Tell the others you have finished writing cards';
       c.append(d);
     } else if (done) c.append(el('span', 'tag done', '✓ done'));
     if (n) {
@@ -96,20 +99,24 @@ export function renderBoard(state, commit) {
     if (iHelp && n) {
       const b = button('Reveal', 'btn sm primary', `reveal:${name}`, act(() => reveal(board, name), `hide:${name}`));
       b.setAttribute('aria-label', `Reveal ${name}'s cards`);
+      b.dataset.tip = `Turn ${name}'s cards face-up for everyone`;
       c.append(b);
     }
     // undo an accidental reveal: only when they have cards that the reveal turned face-up
     if (iHelp && isShown && cards.some((x) => x.author === name && !x.revealed)) {
       const b = button('Hide', 'btn sm', `hide:${name}`, act(() => hide(board, name), `reveal:${name}`));
       b.setAttribute('aria-label', `Hide ${name}'s cards again`);
+      b.dataset.tip = `Turn ${name}'s cards face-down again`;
       c.append(b);
     }
     if (iOrganise && !isMe && !isLeft) {
       const b = button('Make organiser', 'btn sm', `org:${name}`, act(() => setOrganiser(board, name), `add:${board.columns[0]?.id}`));
       b.setAttribute('aria-label', `Make ${name} organiser`);
+      b.dataset.tip = `Give the organiser role to ${name}. You lose it.`;
       const helps = isHelper(board, name);
       const h = button(helps ? 'Remove helper' : 'Make helper', 'btn sm', `help:${name}`, act(() => setHelper(board, name, !helps)));
       h.setAttribute('aria-label', helps ? `Remove ${name} as helper` : `Make ${name} a helper`);
+      h.dataset.tip = helps ? `${name} can no longer reveal, hide and move cards` : `Let ${name} reveal, hide and move cards`;
       c.append(b, h);
     }
     return c;
@@ -169,17 +176,18 @@ export function renderBoard(state, commit) {
     const tools = el('span', 'tools');
     if (mayManage(card)) {
       tools.append(
-        button('Edit', null, `editbtn:${card.id}`, () => {
+        tip(button('Edit', null, `editbtn:${card.id}`, () => {
           editing = { id: card.id, text: card.text };
           focusNext = `edit:${card.id}`;
           rerender();
-        }),
-        button('Delete', null, `del:${card.id}`, act(() => deleteCard(board, card.id, me.name, state.present), `add:${card.column}`)));
+        }), 'Change the text of this card'),
+        tip(button('Delete', null, `del:${card.id}`, act(() => deleteCard(board, card.id, me.name, state.present), `add:${card.column}`)), 'Delete this card for everyone'));
     }
     // keyboard/touch alternative to drag and drop
     if (iHelp && board.columns.length > 1) {
       const move = keyed(el('select'), `move:${card.id}`);
       move.setAttribute('aria-label', 'Move to column');
+      move.dataset.tip = 'Move this card to another column';
       move.append(...board.columns.map((col) => Object.assign(el('option', null, col.name), { value: col.id, selected: col.id === card.column })));
       move.addEventListener('change', act(() => moveCard(board, card.id, move.value)));
       tools.append(move);
@@ -197,6 +205,7 @@ export function renderBoard(state, commit) {
           const on = card[kind][me.name]?.on === true;
           const v = button(`${icon} ${votes}`, `vote${on ? ' on' : ''}`, `${kind}:${card.id}`, act(() => toggleVote(board, card.id, me.name, kind)));
           v.setAttribute('aria-pressed', on);
+          v.dataset.tip = `${kind === 'votes' ? 'Vote for' : 'Vote against'} this card. Click again to take it back.`;
           v.setAttribute('aria-label', `${word} (${votes})`);
           meta.append(v);
         }
@@ -209,6 +218,9 @@ export function renderBoard(state, commit) {
     return n;
   };
 
+  // one divider across the whole board, only when it separates revealed cards from your own face-down ones
+  const divide = cards.some(up) && cards.some((x) => !up(x) && x.author === me.name);
+  document.getElementById('cols').classList.toggle('divided', divide);
   document.getElementById('cols').replaceChildren(...board.columns.map((col) => {
     const c = el('div', 'col');
     c.append(el('h2', 'colh', col.name));
@@ -225,11 +237,15 @@ export function renderBoard(state, commit) {
       moveCard(board, e.dataTransfer.getData('text/x-card'), col.id);
       commit();
     });
-    // others' face-down cards stay in their pile; revealed cards come first, your own face-down cards sit below a divider
+    // others' face-down cards stay in their pile; revealed cards on top, your own face-down cards below.
+    // Each column has the same grid rows (subgrid), so the divider lines up across columns.
     const here = cards.filter((x) => x.column === col.id);
-    c.append(...here.filter(up).map(note));
-    const mineDown = here.filter((x) => !up(x) && x.author === me.name);
-    if (mineDown.length) c.append(el('hr', 'sep'), ...mineDown.map(note));
+    const open = el('div', 'open'), down = el('div', 'down');
+    open.append(...here.filter(up).map(note));
+    down.append(...here.filter((x) => !up(x) && x.author === me.name).map(note));
+    c.append(open);
+    if (divide) c.append(el('hr', 'sep'));
+    c.append(down);
     const add = textarea(`add:${col.id}`, drafts[col.id] ?? '', `Add a card to ${col.name}`);
     add.className = 'add';
     add.placeholder = '+ Add a card';
@@ -242,7 +258,7 @@ export function renderBoard(state, commit) {
       drafts[col.id] = '';
       commit();
     }, () => add.blur());
-    c.append(add, el('div', 'hint add-hint', 'Enter adds · Shift+Enter new line'));
+    down.append(add, el('div', 'hint add-hint', 'Enter adds · Shift+Enter new line'));
     return c;
   }));
 

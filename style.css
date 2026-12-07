@@ -92,6 +92,9 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
 .connecting .foot { justify-content: center; }
 
 /* board: participants */
+.tip { position: fixed; z-index: 10; max-width: 240px; pointer-events: none; background: var(--field); color: var(--text); border: 2px solid var(--text);
+  padding: 4px 11px; font: 400 12px/1.35 shantell, sans-serif; border-radius: 225px 15px 205px 25px / 25px 205px 15px 225px; box-shadow: 2px 3px 0 rgba(0,0,0,.15); }
+.tip[hidden] { display: none; }
 .people { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .chip { background: var(--field); border: 2px solid var(--soft); padding: 3px 6px 3px 12px; display: inline-flex; flex-wrap: wrap; gap: 7px; align-items: center;
   max-width: 100%; overflow-wrap: anywhere; border-radius: 225px 25px 205px 35px / 35px 205px 25px 225px; }
@@ -106,8 +109,13 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
 .banner.alone { margin: -2px 0 14px; }
 
 /* board: columns and post-its */
-.cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 16px; overflow-x: auto; padding-bottom: 6px; }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 0 16px; overflow-x: auto; padding-bottom: 6px; }
 .col { min-width: 0; }
+/* with a divider every column gets the same rows (heading, revealed, divider, face-down + add), so the divider lines up */
+.cols.divided { grid-template-rows: repeat(4, auto); }
+.divided > .col { display: grid; grid-row: span 4; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.divided > .col > .colh { justify-self: start; align-self: start; }
+.col > .open { grid-row: 2; } .col > .sep { grid-row: 3; } .col > .down { grid-row: 4; }
 .colh { font: 600 20px/1.15 shantell, sans-serif; color: var(--col-ink); display: inline-block; padding-bottom: 4px; margin: 0 0 12px;
   border-bottom: 3px var(--underline) currentColor; border-radius: 0 0 60% 10% / 0 0 6px 3px; overflow-wrap: anywhere; }
 .note { background: var(--col-paper); color: var(--note-text); padding: 9px 10px 8px; margin-bottom: 12px; position: relative;
@@ -126,7 +134,8 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
   outline: 2px dashed rgba(0,0,0,.35); outline-offset: -5px; }
 .note.editing { transform: none; }
 .note[draggable="true"] { cursor: grab; }
-.sep { border: 0; border-top: 2px dashed var(--soft); margin: 4px 0 14px; }
+.sep { border: 0; border-top: 2px dashed var(--soft); margin: 4px -8px 14px; } /* -8px: half the column gap, so the dashes run on */
+.col:first-child > .sep { margin-left: 0; } .col:last-child > .sep { margin-right: 0; }
 .col.drop { outline: 2px dashed var(--col-ink); outline-offset: 4px; border-radius: 6px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
 .vote { font: 600 12px shantell, sans-serif; color: var(--note-text); border: 1.5px solid rgba(0,0,0,.28); border-radius: 999px; padding: 0 8px;

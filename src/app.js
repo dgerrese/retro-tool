@@ -43,6 +43,7 @@ function themeIcons() {
   for (const b of $$('.theme-toggle')) {
     b.textContent = dark ? '☀' : '☾';
     b.setAttribute('aria-label', dark ? 'Switch to whiteboard' : 'Switch to blackboard');
+    b.dataset.tip = dark ? 'Switch to whiteboard' : 'Switch to blackboard';
   }
 }
 export function setTheme(t) {
@@ -329,3 +330,29 @@ const hashCode = normalizeCode(hash.get('code') ?? ''), hashName = cleanName(has
 if (hashCode && hashName) rejoin(hashCode, hashName);
 else if (hash.has('code')) showJoin(hashCode ?? hash.get('code'));
 else show('home');
+
+// One styled tooltip for every [data-tip]: after a short hover with a mouse, or at once on keyboard focus.
+const tip = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'tip', hidden: true }));
+tip.setAttribute('role', 'tooltip');
+let tipFor = null, tipTimer;
+function showTip(n) {
+  tip.textContent = n.dataset.tip;
+  tip.hidden = false;
+  const r = n.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8))}px`;
+  tip.style.top = `${r.bottom + 8 + h > innerHeight ? r.top - 8 - h : r.bottom + 8}px`;
+}
+function hideTip() { clearTimeout(tipTimer); tip.hidden = true; tipFor = null; }
+const tipOf = (t) => (t instanceof Element ? t.closest('[data-tip]') : null);
+document.addEventListener('pointerover', (e) => {
+  const n = e.pointerType === 'mouse' ? tipOf(e.target) : null;
+  if (n === tipFor) return;
+  hideTip();
+  if (n) { tipFor = n; tipTimer = setTimeout(() => n.isConnected && showTip(n), 400); }
+});
+document.addEventListener('focusin', (e) => {
+  const n = tipOf(e.target);
+  if (n && e.target.matches(':focus-visible')) { hideTip(); tipFor = n; showTip(n); }
+});
+for (const ev of ['focusout', 'pointerdown', 'scroll']) document.addEventListener(ev, hideTip, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
