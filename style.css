@@ -71,6 +71,7 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
 .bar .left, .bar .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .code { font-weight: 600; color: var(--accent); letter-spacing: .05em; font-size: 16px; }
 .tag { color: var(--muted); font-size: 12px; font-weight: 400; }
+.tag.done { color: var(--accent); font-weight: 600; }
 
 /* forms */
 .form { position: relative; max-width: 360px; margin: 0 auto; padding: 8px 0; }
@@ -125,6 +126,7 @@ input[type="checkbox"]:checked { background: var(--text); box-shadow: inset 0 0 
   outline: 2px dashed rgba(0,0,0,.35); outline-offset: -5px; }
 .note.editing { transform: none; }
 .note[draggable="true"] { cursor: grab; }
+.sep { border: 0; border-top: 2px dashed var(--soft); margin: 4px 0 14px; }
 .col.drop { outline: 2px dashed var(--col-ink); outline-offset: 4px; border-radius: 6px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
 .vote { font: 600 12px shantell, sans-serif; color: var(--note-text); border: 1.5px solid rgba(0,0,0,.28); border-radius: 999px; padding: 0 8px;

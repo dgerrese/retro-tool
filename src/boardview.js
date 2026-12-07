@@ -1,4 +1,4 @@
-import { addCard, editCard, deleteCard, toggleVote, moveCard, reveal, hide, shown, isRevealed, setOrganiser, setHelper, manages, isHelper, canOrganise, voteCount, actingOrganiser } from './board.js';
+import { addCard, editCard, deleteCard, toggleVote, moveCard, reveal, hide, shown, isRevealed, setOrganiser, setHelper, setDone, isDone, manages, isHelper, canOrganise, voteCount, actingOrganiser } from './board.js';
 import { markdown } from './markdown.js';
 
 const el = (tag, cls, text) => {
@@ -76,6 +76,12 @@ export function renderBoard(state, commit) {
     if (name === acting) c.append(el('span', 'tag', 'organiser'));
     else if (isHelper(board, name)) c.append(el('span', 'tag', 'helper'));
     if (isLeft) c.append(el('span', 'tag', 'left'));
+    const done = isDone(board, name);
+    if (isMe) {
+      const d = button(done ? '✓ Done' : "I'm done", `btn sm${done ? ' primary' : ''}`, 'done', act(() => setDone(board, name, !done)));
+      d.setAttribute('aria-pressed', done);
+      c.append(d);
+    } else if (done) c.append(el('span', 'tag done', '✓ done'));
     if (n) {
       const pile = el('span', 'pile');
       pile.setAttribute('role', 'img');
@@ -219,8 +225,11 @@ export function renderBoard(state, commit) {
       moveCard(board, e.dataTransfer.getData('text/x-card'), col.id);
       commit();
     });
-    // others' face-down cards stay in their pile; only revealed cards and your own show here
-    for (const card of cards) if (card.column === col.id && (up(card) || card.author === me.name)) c.append(note(card));
+    // others' face-down cards stay in their pile; revealed cards come first, your own face-down cards sit below a divider
+    const here = cards.filter((x) => x.column === col.id);
+    c.append(...here.filter(up).map(note));
+    const mineDown = here.filter((x) => !up(x) && x.author === me.name);
+    if (mineDown.length) c.append(el('hr', 'sep'), ...mineDown.map(note));
     const add = textarea(`add:${col.id}`, drafts[col.id] ?? '', `Add a card to ${col.name}`);
     add.className = 'add';
     add.placeholder = '+ Add a card';

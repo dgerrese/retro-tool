@@ -11,6 +11,7 @@ export function createBoard(columns) {
     revealed: Object.create(null), // author -> {on, rev}: last write wins, so a reveal can be undone
     organiser: { name: '', rev: 0 },
     helpers: Object.create(null), // name -> {on, rev}: extra organisers, same merge rule as votes
+    done: Object.create(null), // name -> {on, rev}: "I'm done" flags, same merge rule
   };
 }
 
@@ -91,12 +92,16 @@ export function setOrganiser(board, name) {
   return board;
 }
 
-export function setHelper(board, name, on) {
-  const rev = Object.hasOwn(board.helpers, name) ? board.helpers[name].rev : 0;
-  board.helpers[name] = { on, rev: rev + 1 };
+const setFlag = (board, map, name, on) => {
+  const rev = Object.hasOwn(board[map], name) ? board[map][name].rev : 0;
+  board[map][name] = { on, rev: rev + 1 };
   return board;
-}
-export const isHelper = (board, name) => Object.hasOwn(board.helpers, name) && board.helpers[name].on;
+};
+const flag = (board, map, name) => Object.hasOwn(board[map], name) && board[map][name].on;
+export const setHelper = (board, name, on) => setFlag(board, 'helpers', name, on);
+export const isHelper = (board, name) => flag(board, 'helpers', name);
+export const setDone = (board, name, on) => setFlag(board, 'done', name, on);
+export const isDone = (board, name) => flag(board, 'done', name);
 // the acting organiser and helpers can reveal, hide and move cards
 export const canOrganise = (board, name, present) => actingOrganiser(board, present) === name || isHelper(board, name);
 
@@ -179,6 +184,7 @@ export function merge(local, remote) {
   // same shape and rule as votes: higher rev wins, a tie goes to hidden
   if (isObj(remote.revealed)) local.revealed = mergeVotes(local.revealed, cleanVotes(remote.revealed));
   if (isObj(remote.helpers)) local.helpers = mergeVotes(local.helpers, cleanVotes(remote.helpers));
+  if (isObj(remote.done)) local.done = mergeVotes(local.done, cleanVotes(remote.done));
   const o = remote.organiser;
   if (isObj(o) && isRev(o.rev) && typeof o.name === 'string') {
     const name = clean(o.name, 40), cur = local.organiser;
